@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestión Inmobiliaria</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <div class="privacy-banner no-print">
+    🔒 Entorno Seguro: Todos los datos ingresados, contratos y cobros se guardan exclusivamente en la memoria local de tu navegador. Ningún dato es enviado a servidores externos.
+  </div>
+
+  <!-- ENCABEZADO -->
+  <header class="app-header no-print">
+    <div class="brand">
+      <span class="logo">🏠</span>
+      <div>
+        <h1>Gestión Inmobiliaria</h1>
+        <p class="subtitle">Sistema relacional · propietarios · propiedades · inquilinos · contratos</p>
+      </div>
+    </div>
+    <div class="sim-date">
+      <label for="fechaSimulada">📅 Fecha simulada (opcional)</label>
+      <div class="sim-date-row">
+        <input type="date" id="fechaSimulada" />
+        <button id="btnLimpiarFechaSim" class="btn btn-ghost btn-sm" title="Volver a la fecha real">Usar hoy</button>
+      </div>
+      <small id="fechaActivaLabel"></small>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- 0) DASHBOARD -->
+    <section class="card no-print" id="seccionDashboard">
+      <div class="card-head">
+        <h2>📈 Dashboard</h2>
+        <span class="muted" id="dashboardFecha"></span>
+      </div>
+
+      <!-- KPI cards -->
+      <div class="kpi-grid" id="kpiGrid">
+        <div class="kpi-card kpi-azul">
+          <span class="kpi-icon">🏠</span>
+          <div class="kpi-body">
+            <span class="kpi-label">Contratos activos</span>
+            <strong class="kpi-value" id="kpiContratos">—</strong>
+          </div>
+        </div>
+        <div class="kpi-card kpi-verde">
+          <span class="kpi-icon">💰</span>
+          <div class="kpi-body">
+            <span class="kpi-label">Ingresos del mes</span>
+            <strong class="kpi-value" id="kpiIngresos">—</strong>
+          </div>
+        </div>
+        <div class="kpi-card kpi-amarillo">
+          <span class="kpi-icon">⏳</span>
+          <div class="kpi-body">
+            <span class="kpi-label">Cobros pendientes</span>
+            <strong class="kpi-value" id="kpiPendientes">—</strong>
+          </div>
+        </div>
+        <div class="kpi-card kpi-rojo">
+          <span class="kpi-icon">🚨</span>
+          <div class="kpi-body">
+            <span class="kpi-label">Pagos atrasados</span>
+            <strong class="kpi-value" id="kpiAtrasados">—</strong>
+          </div>
+        </div>
+        <div class="kpi-card kpi-purpura">
+          <span class="kpi-icon">💵</span>
+          <div class="kpi-body">
+            <span class="kpi-label">Préstamos activos</span>
+            <strong class="kpi-value" id="kpiPrestamos">—</strong>
+          </div>
+        </div>
+        <div class="kpi-card kpi-naranja">
+          <span class="kpi-icon">🔔</span>
+          <div class="kpi-body">
+            <span class="kpi-label">Vencen en 30 días</span>
+            <strong class="kpi-value" id="kpiVencen">—</strong>
+          </div>
+        </div>
+        <div class="kpi-card kpi-rojo">
+          <span class="kpi-icon">🔧</span>
+          <div class="kpi-body">
+            <span class="kpi-label">Gastos mant. (mes)</span>
+            <strong class="kpi-value" id="kpiGastosMant">—</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mini gráfico SVG -->
+      <div class="chart-wrap">
+        <div class="chart-header">
+          <span class="chart-titulo">Ingresos últimos 6 meses</span>
+          <span class="muted chart-subtitulo" id="chartSubtitulo"></span>
+        </div>
+        <div class="chart-area">
+          <svg id="chartIngresos" class="chart-svg" viewBox="0 0 540 120" preserveAspectRatio="none">
+            <!-- Renderizado por JS -->
+          </svg>
+          <div class="chart-labels" id="chartLabels"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1) ALERTAS -->
+    <section class="card no-print" id="seccionAlertas">
+      <div class="card-head">
+        <h2>🔔 Alertas y recordatorios</h2>
+        <span class="muted" id="alertasResumen"></span>
+      </div>
+      <div id="panelAlertas" class="alertas-grid"></div>
+    </section>
+
+    <!-- 2) ENTIDADES (ALTAS) -->
+    <section class="card no-print" id="seccionEntidades">
+      <div class="card-head">
+        <h2>🗃️ Propietarios · Propiedades · Inquilinos</h2>
+        <span class="muted" id="entidadesResumen"></span>
+      </div>
+
+      <div class="entidades-grid">
+        <!-- Propietarios -->
+        <div class="entidad-col">
+          <h3>👤 Propietarios</h3>
+          <form id="formPropietario" class="form-mini" autocomplete="off">
+            <input type="hidden" id="propietarioId" />
+            <input type="text" id="propNombre" placeholder="Nombre completo *" required />
+            <input type="text" id="propDni" placeholder="DNI / CUIT *" required />
+            <input type="text" id="propTel" placeholder="Teléfono" />
+            <input type="email" id="propEmail" placeholder="Email" />
+            <button class="btn btn-primary btn-sm btn-block" type="submit">Guardar propietario</button>
+          </form>
+          <div id="listaPropietarios" class="entidad-lista"></div>
+        </div>
+
+        <!-- Propiedades -->
+        <div class="entidad-col">
+          <h3>🏘️ Propiedades</h3>
+          <form id="formPropiedad" class="form-mini" autocomplete="off">
+            <input type="hidden" id="propiedadId" />
+            <select id="propiedadDueno" required></select>
+            <input type="text" id="propiedadDir" placeholder="Dirección *" required />
+            <select id="propiedadTipo">
+              <option value="Casa">Casa</option>
+              <option value="Departamento">Departamento</option>
+              <option value="Local Comercial">Local Comercial</option>
+            </select>
+            <textarea id="propiedadComod" rows="2" placeholder="Comodidades (3 amb, cochera...)"></textarea>
+            <button class="btn btn-primary btn-sm btn-block" type="submit">Guardar propiedad</button>
+          </form>
+          <div id="listaPropiedades" class="entidad-lista"></div>
+        </div>
+
+        <!-- Inquilinos -->
+        <div class="entidad-col">
+          <h3>🧑 Inquilinos</h3>
+          <form id="formInquilino" class="form-mini" autocomplete="off">
+            <input type="hidden" id="inquilinoId" />
+            <input type="text" id="inqNombre" placeholder="Nombre completo *" required />
+            <input type="text" id="inqDni" placeholder="DNI / CUIT *" required />
+            <input type="text" id="inqTel" placeholder="Teléfono" />
+            <input type="email" id="inqEmail" placeholder="Email" />
+            <button class="btn btn-primary btn-sm btn-block" type="submit">Guardar inquilino</button>
+          </form>
+          <div id="listaInquilinos" class="entidad-lista"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3) GENERADOR DE CONTRATOS -->
+    <section class="card no-print" id="seccionGenerador">
+      <div class="card-head"><h2>📝 Generador de contratos</h2></div>
+
+      <form id="formContrato" class="form-grid" autocomplete="off">
+        <input type="hidden" id="contratoId" />
+        <input type="hidden" id="renuevaDeId" />
+        <div class="field-wide" id="renovacionAviso" style="display:none;"></div>
+
+        <div class="field">
+          <label>Tipo de contrato</label>
+          <select id="tipoContrato">
+            <option value="Alquiler" selected>🏠 Alquiler</option>
+            <option value="Prestamo">💵 Préstamo (mutuo)</option>
+          </select>
+        </div>
+
+        <!-- ===== ALQUILER ===== -->
+        <div class="field alq" id="campoPropiedad">
+          <label>Propiedad (solo disponibles)</label>
+          <select id="contratoPropiedad"></select>
+        </div>
+        <div class="field alq" id="campoInquilino">
+          <label>Inquilino</label>
+          <select id="contratoInquilino"></select>
+        </div>
+        <div class="field field-wide alq" id="infoPropietario">
+          <label>Propietario (por el vínculo de la propiedad)</label>
+          <div class="readonly-box" id="propietarioDerivado">— elegí una propiedad —</div>
+        </div>
+
+        <!-- ===== PRÉSTAMO ===== -->
+        <div class="field prest"><label>Prestamista (otorga) *</label><input type="text" id="prestamistaNombre" placeholder="Nombre" /></div>
+        <div class="field prest"><label>DNI prestamista</label><input type="text" id="prestamistaDni" placeholder="DNI / CUIT" /></div>
+        <div class="field prest"><label>Prestatario (recibe) *</label><input type="text" id="prestatarioNombre" placeholder="Nombre" /></div>
+        <div class="field prest"><label>DNI prestatario</label><input type="text" id="prestatarioDni" placeholder="DNI / CUIT" /></div>
+        <div class="field field-wide prest"><label>Objeto / concepto del préstamo</label><input type="text" id="prestObjeto" placeholder="Mutuo dinerario..." /></div>
+
+        <!-- ===== COMUNES ===== -->
+        <div class="field">
+          <label id="lblMonto">Alquiler 1er mes ($)</label>
+          <input type="number" id="montoInicial" required min="1" step="any" placeholder="300000" />
+        </div>
+        <div class="field">
+          <label>Fecha de inicio</label>
+          <input type="date" id="fechaInicio" required />
+        </div>
+
+        <!-- ALQUILER -->
+        <div class="field alq"><label>Duración (meses)</label><input type="number" id="duracionMeses" min="1" step="1" placeholder="24" /></div>
+        <div class="field alq">
+          <label>Frecuencia de ajuste</label>
+          <select id="frecuenciaAjuste">
+            <option value="3">Trimestral (3)</option>
+            <option value="4">Cuatrimestral (4)</option>
+            <option value="6">Semestral (6)</option>
+            <option value="12" selected>Anual (12)</option>
+          </select>
+        </div>
+        <div class="field alq">
+          <label>Tipo de ajuste</label>
+          <select id="tipoAjuste">
+            <option value="Porcentaje">Porcentaje manual</option>
+            <option value="IPC">IPC</option>
+            <option value="ICL">ICL</option>
+          </select>
+        </div>
+        <div class="field alq"><label>Día de gracia (vence día 1)</label><input type="number" id="diaGracia" min="0" max="31" value="10" /></div>
+        <div class="field alq"><label>Tasa interés diaria mora (%)</label><input type="number" id="tasaInteres" step="any" min="0" value="1" /></div>
+        <div class="field alq"><label>Comisión mensual (%)</label><input type="number" id="comision" step="any" min="0" value="5" /></div>
+        <div class="field alq"><label>Honorarios (%)</label><input type="number" id="honorariosPct" step="any" min="0" value="5" /></div>
+        <div class="field alq"><label>Depósito de garantía ($)</label><input type="number" id="deposito" step="any" min="0" placeholder="opcional" /></div>
+        <div class="field field-wide alq" id="campoGarantes">
+          <label>Garantes</label>
+          <div id="garantesLista"></div>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnAgregarGarante">+ Agregar garante</button>
+        </div>
+
+        <!-- PRÉSTAMO -->
+        <div class="field prest"><label>Fecha de fin / vencimiento</label><input type="date" id="fechaFinPrestamo" /></div>
+        <div class="field field-wide prest"><label>Condiciones (interés, cuotas... informativo)</label><textarea id="condicionesPrestamo" rows="2" placeholder="Interés 5% mensual, 11 cuotas"></textarea></div>
+
+        <!-- LIVE CALC -->
+        <div class="live-calc alq" id="liveCalc">
+          <div><span>Fecha fin</span><strong id="lcFechaFin">—</strong></div>
+          <div><span>Total del contrato</span><strong id="lcTotal">—</strong></div>
+          <div><span>Honorarios</span><strong id="lcHonorarios">—</strong></div>
+        </div>
+
+        <div class="form-actions field-wide">
+          <button type="submit" class="btn btn-primary" id="btnGuardarContrato">Guardar contrato</button>
+          <button type="button" class="btn btn-ghost" id="btnCancelarEdicion" style="display:none;">Cancelar</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 4) CONTRATOS -->
+    <section class="card no-print" id="seccionContratos">
+      <div class="card-head">
+        <h2>📋 Contratos</h2>
+        <div class="periodo-selector">
+          <select id="filtroContratos">
+            <option value="alquileres" selected>🏠 Alquileres vigentes</option>
+            <option value="prestamos">💵 Préstamos</option>
+            <option value="renovados">🔄 Renovados / vencidos</option>
+            <option value="todos">Todos</option>
+          </select>
+          <input type="search" id="busquedaContratos" placeholder="🔍 Buscar inquilino, dirección, DNI..." />
+          <span class="muted" id="contratosResumen"></span>
+        </div>
+      </div>
+      <div id="listaContratos" class="contratos-grid"></div>
+    </section>
+
+    <!-- 4b) MÉTRICAS -->
+    <section class="card no-print" id="seccionMetricas">
+      <div class="card-head"><h2>📊 Métricas generales</h2></div>
+      <div id="panelMetricas" class="balance-grid"></div>
+    </section>
+
+    <!-- 5) BALANCE -->
+    <section class="card no-print" id="seccionBalance">
+      <div class="card-head">
+        <h2>💰 Balance financiero</h2>
+        <div class="periodo-selector">
+          <select id="balanceMes"></select>
+          <select id="balanceAnio"></select>
+        </div>
+      </div>
+      <div id="panelBalance" class="balance-grid"></div>
+    </section>
+
+    <!-- 6) INGRESOS MANUALES -->
+    <section class="card no-print" id="seccionIngresos">
+      <div class="card-head"><h2>➕ Ingresos manuales (ventas / operaciones)</h2></div>
+      <form id="formIngreso" class="form-grid" autocomplete="off">
+        <div class="field"><label>Cliente / Concepto</label><input type="text" id="ingCliente" required placeholder="Venta depto. Belgrano" /></div>
+        <div class="field"><label>Monto bruto ($)</label><input type="number" id="ingBruto" required min="0" step="any" /></div>
+        <div class="field"><label>Comisión</label><input type="number" id="ingComisionValor" required min="0" step="any" /></div>
+        <div class="field">
+          <label>Tipo de comisión</label>
+          <select id="ingComisionTipo"><option value="pct">% sobre el bruto</option><option value="fijo">Monto fijo ($)</option></select>
+        </div>
+        <div class="field"><label>Fecha</label><input type="date" id="ingFecha" required /></div>
+        <div class="live-calc"><div><span>Ganancia neta (comisión)</span><strong id="ingNeto">—</strong></div></div>
+        <div class="form-actions field-wide"><button type="submit" class="btn btn-primary">Guardar ingreso</button></div>
+      </form>
+      <div id="listaIngresos" class="tabla-wrap"></div>
+    </section>
+
+    <!-- 8) MANTENIMIENTO -->
+    <section class="card no-print" id="seccionMantenimiento">
+      <div class="card-head">
+        <h2>🔧 Mantenimiento</h2>
+        <span class="muted" id="mantenimientoContador"></span>
+      </div>
+
+      <!-- Formulario -->
+      <form id="formMantenimiento" class="mant-form" autocomplete="off">
+        <div class="mant-form-grid">
+
+          <div class="form-group">
+            <label for="mantPropiedad">Propiedad</label>
+            <select id="mantPropiedad" required>
+              <option value="">— Seleccionar —</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="mantFecha">Fecha</label>
+            <input type="date" id="mantFecha" required />
+          </div>
+
+          <div class="form-group">
+            <label for="mantCategoria">Categoría</label>
+            <select id="mantCategoria" required>
+              <option value="">— Seleccionar —</option>
+              <option value="Plomería">Plomería</option>
+              <option value="Electricidad">Electricidad</option>
+              <option value="Pintura">Pintura</option>
+              <option value="Carpintería">Carpintería</option>
+              <option value="Cerrajería">Cerrajería</option>
+              <option value="Limpieza">Limpieza</option>
+              <option value="Gas">Gas</option>
+              <option value="Albañilería">Albañilería</option>
+              <option value="Otro">Otro</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="mantCosto">Costo ($)</label>
+            <input type="number" id="mantCosto" min="0" step="0.01" placeholder="0.00" />
+          </div>
+
+          <div class="form-group mant-descripcion">
+            <label for="mantDescripcion">Descripción</label>
+            <input type="text" id="mantDescripcion" placeholder="Detalle del trabajo..." maxlength="200" />
+          </div>
+
+          <div class="form-group">
+            <label for="mantEstado">Estado</label>
+            <select id="mantEstado" required>
+              <option value="Pendiente">Pendiente</option>
+              <option value="En curso">En curso</option>
+              <option value="Resuelto">Resuelto</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="mantResponsable">Responsable</label>
+            <select id="mantResponsable">
+              <option value="Propietario">Propietario</option>
+              <option value="Inquilino">Inquilino</option>
+            </select>
+          </div>
+
+        </div>
+        <div class="mant-form-actions">
+          <button type="submit" class="btn btn-primary" id="btnGuardarMant">➕ Registrar</button>
+          <button type="button" class="btn btn-ghost" id="btnCancelarMant" style="display:none;">Cancelar</button>
+        </div>
+      </form>
+
+      <!-- Filtros -->
+      <div class="mant-filtros">
+        <input type="text" id="mantBusqueda" placeholder="🔍 Buscar por propiedad o descripción…" />
+        <select id="mantFiltroEstado">
+          <option value="">Todos los estados</option>
+          <option value="Pendiente">Pendiente</option>
+          <option value="En curso">En curso</option>
+          <option value="Resuelto">Resuelto</option>
+        </select>
+        <select id="mantFiltroCategoria">
+          <option value="">Todas las categorías</option>
+          <option value="Plomería">Plomería</option>
+          <option value="Electricidad">Electricidad</option>
+          <option value="Pintura">Pintura</option>
+          <option value="Carpintería">Carpintería</option>
+          <option value="Cerrajería">Cerrajería</option>
+          <option value="Limpieza">Limpieza</option>
+          <option value="Gas">Gas</option>
+          <option value="Albañilería">Albañilería</option>
+          <option value="Otro">Otro</option>
+        </select>
+      </div>
+
+      <!-- Tabla -->
+      <div class="tabla-wrap">
+        <table id="tablaMant">
+          <thead>
+            <tr>
+              <th>Propiedad</th>
+              <th>Fecha</th>
+              <th>Categoría</th>
+              <th>Descripción</th>
+              <th>Costo</th>
+              <th>Estado</th>
+              <th>Responsable</th>
+              <th class="col-acciones">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tablaMantBody">
+            <tr id="mantSinDatos">
+              <td colspan="7" class="tabla-vacia">Sin registros de mantenimiento.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Total -->
+      <div class="mant-total-wrap">
+        <span class="muted">Total filtrado:</span>
+        <strong id="mantTotal">$ 0,00</strong>
+      </div>
+    </section>
+
+    <!-- 7b) CALCULADORA VISUAL -->
+    <section class="card no-print" id="seccionCalculadora">
+      <div class="card-head">
+        <h2>🧮 Calculadora de ajuste</h2>
+        <span class="muted">Sin guardado · solo cálculo visual</span>
+      </div>
+      <div class="calc-grid">
+        <div class="calc-field">
+          <label for="calcMonto">Monto base ($)</label>
+          <input type="number" id="calcMonto" min="0" step="any" placeholder="300000" />
+        </div>
+        <div class="calc-field">
+          <label for="calcIndiceInicio">Índice inicio</label>
+          <input type="number" id="calcIndiceInicio" min="0" step="any" placeholder="1000" />
+        </div>
+        <div class="calc-field">
+          <label for="calcIndiceFin">Índice fin</label>
+          <input type="number" id="calcIndiceFin" min="0" step="any" placeholder="1250" />
+        </div>
+      </div>
+      <div id="calcResultado" class="calc-resultado" style="display:none;">
+        <div class="calc-res-item">
+          <span class="calc-res-label">Monto ajustado</span>
+          <strong class="calc-res-valor" id="calcMontoAjustado">—</strong>
+        </div>
+        <div class="calc-res-item">
+          <span class="calc-res-label">Variación</span>
+          <strong class="calc-res-valor calc-variacion" id="calcVariacion">—</strong>
+        </div>
+        <div class="calc-res-item">
+          <span class="calc-res-label">Diferencia</span>
+          <strong class="calc-res-valor" id="calcDiferencia">—</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7) IMPORTAR / EXPORTAR -->
+    <section class="card no-print" id="seccionDatos">
+      <div class="card-head"><h2>💾 Importar / Exportar datos</h2></div>
+      <div class="datos-actions">
+        <button class="btn btn-secondary" id="btnExportar">⬇️ Exportar datos (JSON backup)</button>
+        <label class="btn btn-secondary file-btn">⬆️ Importar JSON / CSV
+          <input type="file" id="inputImportar" accept=".json,.csv" hidden /></label>
+        <button class="btn btn-ghost" id="btnEjemploCsv">📄 Descargar CSV de ejemplo</button>
+      </div>
+      <details class="formato-doc">
+        <summary>Ver formato esperado para importar</summary>
+        <p>Para <strong>JSON</strong>: el backup completo de esta app (4 entidades + ingresos).</p>
+        <p>Para <strong>CSV</strong> (formato plano por fila): la app <strong>normaliza</strong> creando/reutilizando propietario e inquilino por DNI, crea la propiedad vinculada y el contrato. Columnas:</p>
+        <code>inquilino,dni,email_inquilino,locador,locador_dni,email_locador,propiedad,tipo,comodidades,fecha_inicio,fecha_fin,duracion_meses,monto_inicial,dia_gracia,tasa_interes_diaria,comision_inmobiliaria,frecuencia_ajuste,fecha_ultimo_ajuste</code>
+        <ul>
+          <li>Fechas en <strong>DD/MM/AAAA</strong>. frecuencia: 3, 4, 6 o 12.</li>
+          <li>Los contratos importados se consideran existentes: NO suman honorarios al balance.</li>
+        </ul>
+      </details>
+      <div id="importResultado"></div>
+    </section>
+
+    <footer class="app-footer no-print">
+      <p>🚀 Desarrollado por Mateo Pérez — Demo interactiva de Gestión Inmobiliaria</p>
+      <button type="button" onclick="if(confirm('¿Reiniciar la demo? Se borrarán todos los datos locales y se recargará con los datos originales.')){localStorage.clear();location.reload();}" class="btn-reset-panic" title="Reiniciar Demo">🔄 Reiniciar Demo</button>
+    </footer>
+  </main>
+
+  <div id="modalOverlay" class="modal-overlay no-print" style="display:none;">
+    <div class="modal" id="modal">
+      <button class="modal-close" id="modalClose">✕</button>
+      <div id="modalContenido"></div>
+    </div>
+  </div>
+
+  <div id="areaImpresion" class="solo-print"></div>
+  <div id="toast" class="toast no-print"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="seed.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
